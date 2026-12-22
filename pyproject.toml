@@ -1,0 +1,23 @@
+[project]
+name = "modern-agents-poc"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "agnihotri1989", email = "agnihotri.kshitiz@gmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "google-adk>=2.17.1",
+    "openai-agents>=0.29.0",
+    "pydantic-ai>=2.83.0",
+    "python-dotenv>=1.2.4",
+    "rich>=15.0.0",
+]
+
+[project.scripts]
+modern-agents-poc = "modern_agents_poc:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
