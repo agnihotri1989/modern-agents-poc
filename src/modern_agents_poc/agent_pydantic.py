@@ -17,8 +17,8 @@ pydantic_agent = Agent(
 # yahan Agent ko ek tool diya jaa rha hain
 pydantic_agent.tool_plain(check_order_status)
 
-def run_pydantic_agent(query: str) -> SupportReply:
-    result = pydantic_agent.run_sync(query)
+async def run_pydantic_agent(query: str) -> SupportReply:
+    result = await pydantic_agent.run(query)
     return result.output
 
 
