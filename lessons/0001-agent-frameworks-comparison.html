@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 0001: Pydantic AI vs OpenAI Agents SDK vs Google ADK</title>
+  <style>
+    :root {
+      --bg: #faf9f6;
+      --surface: #ffffff;
+      --text: #1f2328;
+      --muted: #57606a;
+      --border: #e5e2dc;
+      --pydantic: #e92063;
+      --pydantic-bg: #fff0f5;
+      --openai: #0f766e;
+      --openai-bg: #f0fdfa;
+      --adk: #1d4ed8;
+      --adk-bg: #eff6ff;
+      --code-bg: #1e1e2e;
+      --code-text: #cdd6f4;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 36px 20px 64px;
+    }
+
+    header {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 20px;
+      margin-bottom: 28px;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    h1 {
+      margin: 8px 0 8px;
+      font-size: 32px;
+      line-height: 1.2;
+      font-family: Georgia, serif;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .tab-btn {
+      padding: 10px 18px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover { border-color: #999; }
+    .tab-btn.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Comparison Table */
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .chip {
+      padding: 6px 12px;
+      font-size: 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: #e9e6df;
+      font-weight: 600;
+    }
+
+    .grid-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+    }
+
+    th, td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      text-align: left;
+      font-size: 14px;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    th.col-label { width: 16%; background: #f5f3ee; }
+    th.col-p { width: 28%; background: var(--pydantic-bg); color: var(--pydantic); }
+    th.col-o { width: 28%; background: var(--openai-bg); color: var(--openai); }
+    th.col-a { width: 28%; background: var(--adk-bg); color: var(--adk); }
+
+    code.inline {
+      background: #f2f0ea;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+    }
+
+    .hint {
+      display: block;
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* Flow Simulator */
+    .sim-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+
+    .fw-picker {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .fw-btn {
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .fw-btn[data-fw="pydantic"].active { border-color: var(--pydantic); background: var(--pydantic-bg); color: var(--pydantic); }
+    .fw-btn[data-fw="openai"].active { border-color: var(--openai); background: var(--openai-bg); color: var(--openai); }
+    .fw-btn[data-fw="adk"].active { border-color: var(--adk); background: var(--adk-bg); color: var(--adk); }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    .step {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      background: #fcfbf9;
+      opacity: 0.55;
+      transition: all 0.2s ease;
+    }
+
+    .step.current {
+      opacity: 1;
+      border-color: var(--text);
+      background: #fff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      transform: translateY(-2px);
+    }
+
+    .step.done { opacity: 0.9; background: #f6f4ef; }
+    .step-num { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+    .step-title { font-weight: 700; margin: 4px 0; font-size: 14px; }
+
+    .code-box {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 16px 18px;
+      border-radius: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      white-space: pre-wrap;
+      overflow-x: auto;
+      margin-top: 12px;
+    }
+
+    .sim-controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-top: 16px;
+    }
+
+    .btn {
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--text);
+      background: var(--text);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .btn.secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    /* Quiz */
+    .quiz-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+    }
+
+    .q-title { font-weight: 700; margin: 0 0 12px; font-size: 16px; }
+    .opts { display: grid; gap: 8px; }
+    .opt {
+      text-align: left;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fcfbf9;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .opt:hover { border-color: #888; }
+    .opt.correct { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); font-weight: 600; }
+    .opt.wrong { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
+    .feedback { margin-top: 10px; font-size: 13.5px; color: var(--muted); }
+
+    footer {
+      margin-top: 40px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="eyebrow">modern-agents-poc · Interactive Visual Guide</div>
+      <h1>Pydantic AI vs OpenAI Agents SDK vs Google ADK</h1>
+      <p class="subtitle">Ek hi customer support agent (<code>ORD-101</code>) ko teen alag frameworks mein kaise banaya gaya hai — step-by-step interactive comparison.</p>
+    </header>
+
+    <nav class="tabs" aria-label="Views">
+      <button class="tab-btn active" data-tab="compare">1. Side-by-Side Table</button>
+      <button class="tab-btn" data-tab="flow">2. Interactive Flow Simulator</button>
+      <button class="tab-btn" data-tab="quiz">3. Quick Recall Quiz</button>
+    </nav>
+
+    <!-- PANEL 1: COMPARISON TABLE -->
+    <section id="tab-compare" class="panel active">
+      <div class="filter-row">
+        <button class="chip active" data-filter="all">All Concepts</button>
+        <button class="chip" data-filter="model">Model Setup</button>
+        <button class="chip" data-filter="tool">Tool Wiring</button>
+        <button class="chip" data-filter="session">Session / Memory</button>
+        <button class="chip" data-filter="run">Running the Agent</button>
+        <button class="chip" data-filter="output">Output Format</button>
+      </div>
+
+      <div class="grid-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-label">Concept</th>
+              <th class="col-p">Pydantic AI<br><small>agent_pydantic.py</small></th>
+              <th class="col-o">OpenAI Agents SDK<br><small>agent_openai_sdk.py</small></th>
+              <th class="col-a">Google ADK<br><small>agent_google_adk.py</small></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-cat="model">
+              <td><strong>Model Setup</strong></td>
+              <td>
+                <code class="inline">model="google:gemini-3.5-flash-lite"</code>
+                <span class="hint">Sabse simple — sirf string naam do.</span>
+              </td>
+              <td>
+                <code class="inline">AsyncOpenAI(base_url=...)</code> + <code class="inline">OpenAIChatCompletionsModel</code>
+                <span class="hint">Gemini ko OpenAI-compatible URL se jodte hain. Tracing off karni padti hai.</span>
+              </td>
+              <td>
+                <code class="inline">model="gemini-3.5-flash-lite"</code>
+                <span class="hint">Google ka apna SDK, par <code class="inline">GOOGLE_API_KEY</code> env var set karna padta hai.</span>
+              </td>
+            </tr>
+            <tr data-cat="tool">
+              <td><strong>Tool Wiring</strong></td>
+              <td>
+                <code class="inline">pydantic_agent.tool_plain(check_order_status)</code>
+                <span class="hint">Agent banne ke baad function register karte hain.</span>
+              </td>
+              <td>
+                <code class="inline">order_lookup_tool = function_tool(check_order_status)</code>
+                <span class="hint">Pehle wrap karo, phir <code class="inline">tools=[...]</code> mein do.</span>
+              </td>
+              <td>
+                <code class="inline">tools=[check_order_status]</code>
+                <span class="hint">Seedha Python function list mein pass karo — no wrapper!</span>
+              </td>
+            </tr>
+            <tr data-cat="session">
+              <td><strong>Session / Memory</strong></td>
+              <td>
+                Built-in / optional
+                <span class="hint">Single query ke liye extra setup nahi chahiye.</span>
+              </td>
+              <td>
+                Built-in / optional
+                <span class="hint"><code class="inline">Runner.run()</code> seedha chal jata hai.</span>
+              </td>
+              <td>
+                <code class="inline">InMemorySessionService()</code>
+                <span class="hint">Explicit <code class="inline">app_name</code>, <code class="inline">user_id</code>, <code class="inline">session_id</code> banana zaroori hai.</span>
+              </td>
+            </tr>
+            <tr data-cat="run">
+              <td><strong>Run Karna</strong></td>
+              <td>
+                <code class="inline">pydantic_agent.run_sync(query)</code>
+                <span class="hint">Synchronous (seedha, bina <code class="inline">async/await</code> ke).</span>
+              </td>
+              <td>
+                <code class="inline">await Runner.run(agent, query)</code>
+                <span class="hint">Async call jo ek final result return karta hai.</span>
+              </td>
+              <td>
+                <code class="inline">async for event in runner.run_async(...)</code>
+                <span class="hint">Async event stream — har step alag event bankar aata hai.</span>
+              </td>
+            </tr>
+            <tr data-cat="output">
+              <td><strong>Output Format</strong></td>
+              <td>
+                <code class="inline">output_type=SupportReply</code>
+                <span class="hint">Guaranteed strict schema object (<code class="inline">result.output</code>).</span>
+              </td>
+              <td>
+                Plain text (<code class="inline">str</code>)
+                <span class="hint"><code class="inline">result.final_output</code> (chahein toh <code class="inline">output_type</code> add kar sakte hain).</span>
+              </td>
+              <td>
+                Plain text (<code class="inline">str</code>)
+                <span class="hint">Sirf <code class="inline">event.is_final_response()</code> se text nikalte hain.</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PANEL 2: INTERACTIVE FLOW SIMULATOR -->
+    <section id="tab-flow" class="panel">
+      <div class="sim-card">
+        <p style="margin-top:0;color:var(--muted);">Ek framework chuno aur <strong>Next Step</strong> dabakar dekho ki <code>"ORD-101 ka status kya hai?"</code> code mein kaise ghoomta hai.</p>
+
+        <div class="fw-picker">
+          <button class="fw-btn active" data-fw="pydantic">Pydantic AI</button>
+          <button class="fw-btn" data-fw="openai">OpenAI Agents SDK</button>
+          <button class="fw-btn" data-fw="adk">Google ADK</button>
+        </div>
+
+        <div id="sim-steps" class="steps"></div>
+        <div id="sim-explain" style="font-size:15px;font-weight:600;margin-top:8px;"></div>
+        <div id="sim-code" class="code-box"></div>
+
+        <div class="sim-controls">
+          <button id="sim-next" class="btn">Next Step →</button>
+          <button id="sim-reset" class="btn secondary">Reset</button>
+          <span id="sim-counter" style="font-size:13px;color:var(--muted);margin-left:auto;"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 3: QUIZ -->
+    <section id="tab-quiz" class="panel">
+      <div class="quiz-card" data-answer="1">
+        <p class="q-title">1. OpenAI Agents SDK file mein <code>set_tracing_disabled(True)</code> kyun lagaya gaya hai?</p>
+        <div class="opts">
+          <button class="opt" data-idx="0">Fast Python loop banane ke liye</button>
+          <button class="opt" data-idx="1">Gemini par OpenAI log rokne liye</button>
+          <button class="opt" data-idx="2">Tool ka output JSON banane liye</button>
+        </div>
+        <div class="feedback"></div>
+      </div>
+
+      <div class="quiz-card" data-answer="2">
+        <p class="q-title">2. Fixed structured object (<code>SupportReply</code>) guarantee karne ke liye kahan change karte hain?</p>
+        <div class="opts">
+          <button class="opt" data-idx="0">Mock order dictionary ke andar hi</button>
+          <button class="opt" data-idx="1">Tool ke return type string mein</button>
+          <button class="opt" data-idx="2">Agent ke output_type setting mein</button>
+        </div>
+        <div class="feedback"></div>
+      </div>
+
+      <div class="quiz-card" data-answer="0">
+        <p class="q-title">3. Teeno mein se kaun sa framework explicit <code>InMemorySessionService</code> banata hai?</p>
+        <div class="opts">
+          <button class="opt" data-idx="0">Google ADK wala file code</button>
+          <button class="opt" data-idx="1">Pydantic AI wala file code</button>
+          <button class="opt" data-idx="2">OpenAI SDK wala file code</button>
+        </div>
+        <div class="feedback"></div>
+      </div>
+    </section>
+
+    <footer>
+      <strong>Agla Kadam:</strong> Koi bhi concept ya line agar clear na ho (jaise <code>async/await</code>, <code>output_type</code>, ya <code>event stream</code>), toh chat mein seedha pooch lijiye — main aapka teacher hoon!
+    </footer>
+  </div>
+
+  <script>
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Table filters
+    document.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        const filter = chip.dataset.filter;
+        document.querySelectorAll('tbody tr').forEach(row => {
+          row.style.display = (filter === 'all' || row.dataset.cat === filter) ? '' : 'none';
+        });
+      });
+    });
+
+    // Flow simulator data
+    const flows = {
+      pydantic: [
+        {
+          title: "1. Query Input",
+          explain: "Customer ka sawaal seedha run_pydantic_agent() mein jaata hai.",
+          code: 'run_pydantic_agent("ORD-101 ka status kya hai?")\n# Synchronous call — koi async/await nahi.'
+        },
+        {
+          title: "2. Model Call",
+          explain: "pydantic_agent seedha Google Gemini se baat karta hai.",
+          code: 'Agent(model="google:gemini-3.5-flash-lite", output_type=SupportReply, ...)'
+        },
+        {
+          title: "3. Tool Lookup",
+          explain: "Gemini decide karta hai ki check_order_status('ORD-101') call karna hai.",
+          code: 'check_order_status("ORD-101")\n-> "Item: Boat Airdopes 141, Status: Delayed at Ghaziabad Hub, ..."'
+        },
+        {
+          title: "4. Strict Output",
+          explain: "Final jawab SupportReply schema mein validated object bankar milta hai.",
+          code: 'SupportReply(\n  order_id="ORD-101",\n  status_summary="Delayed at Ghaziabad Hub",\n  refund_eligible=True,\n  next_step="offer_refund"\n)'
+        }
+      ],
+      openai: [
+        {
+          title: "1. Runner Start",
+          explain: "Runner.run() async tareeke se agent aur query ko chalata hai.",
+          code: 'result = await Runner.run(openai_sdk_agent, "ORD-101 ka status kya hai?")'
+        },
+        {
+          title: "2. Gemini Bridge",
+          explain: "AsyncOpenAI OpenAI-compatible base_url se Gemini 2.5 Flash ko call karta hai.",
+          code: 'AsyncOpenAI(api_key=GEMINI_API_KEY, base_url=".../v1beta/openai/")'
+        },
+        {
+          title: "3. Wrapped Tool",
+          explain: "Runner function_tool(check_order_status) ko call karke data wapas AI ko deta hai.",
+          code: 'order_lookup_tool = function_tool(check_order_status)\n# Returns: "Item: Boat Airdopes 141, ..."'
+        },
+        {
+          title: "4. Plain Text Output",
+          explain: "result.final_output se 2 concise lines ka plain text jawab milta hai.",
+          code: 'return str(result.final_output)\n# "Aapka Boat Airdopes 141 (ORD-101) Ghaziabad Hub par delayed hai..."'
+        }
+      ],
+      adk: [
+        {
+          title: "1. Session Ready",
+          explain: "InMemorySessionService user aur session ke liye RAM mein room banata hai.",
+          code: 'await session_service.create_session(app_name="order_support_poc", user_id="user_01", session_id="session_01")'
+        },
+        {
+          title: "2. Pack Message",
+          explain: "Text query ko Google ke types.Content format mein pack kiya jaata hai.",
+          code: 'user_message = types.Content(role="user", parts=[types.Part(text=query)])'
+        },
+        {
+          title: "3. Event Stream + Tool",
+          explain: "runner.run_async() events stream karta hai aur seedha check_order_status chalata hai.",
+          code: 'async for event in runner.run_async(...):\n  # Tool call event -> Tool result event -> Final response event'
+        },
+        {
+          title: "4. Final Event",
+          explain: "event.is_final_response() se text nikal kar strip() karke return hota hai.",
+          code: 'if event.is_final_response() and event.content and event.content.parts:\n  final_answer = event.content.parts[0].text or ""'
+        }
+      ]
+    };
+
+    let currentFw = 'pydantic';
+    let currentStep = 0;
+
+    function renderSim() {
+      const list = flows[currentFw];
+      const stepsEl = document.getElementById('sim-steps');
+      stepsEl.innerHTML = list.map((s, idx) => {
+        const cls = idx === currentStep ? 'step current' : (idx < currentStep ? 'step done' : 'step');
+        return `<div class="${cls}"><div class="step-num">Step ${idx + 1}</div><div class="step-title">${s.title}</div></div>`;
+      }).join('');
+      const cur = list[currentStep];
+      document.getElementById('sim-explain').textContent = cur.explain;
+      document.getElementById('sim-code').textContent = cur.code;
+      document.getElementById('sim-counter').textContent = `Step ${currentStep + 1} of ${list.length}`;
+      document.getElementById('sim-next').textContent = currentStep === list.length - 1 ? 'Restart Flow ↺' : 'Next Step →';
+    }
+
+    document.querySelectorAll('.fw-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.fw-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFw = btn.dataset.fw;
+        currentStep = 0;
+        renderSim();
+      });
+    });
+
+    document.getElementById('sim-next').addEventListener('click', () => {
+      const len = flows[currentFw].length;
+      currentStep = (currentStep + 1) % len;
+      renderSim();
+    });
+
+    document.getElementById('sim-reset').addEventListener('click', () => {
+      currentStep = 0;
+      renderSim();
+    });
+
+    renderSim();
+
+    // Quiz
+    const explanations = [
+      "Sahi! Gemini use karte waqt OpenAI cloud tracing band karni padti hai.",
+      "Bilkul sahi! Output schema hamesha Agent ke output_type par set hota hai.",
+      "Shabaash! Google ADK explicit InMemorySessionService banata hai."
+    ];
+
+    document.querySelectorAll('.quiz-card').forEach((card, qIdx) => {
+      const ans = Number(card.dataset.answer);
+      const fb = card.querySelector('.feedback');
+      card.querySelectorAll('.opt').forEach(opt => {
+        opt.addEventListener('click', () => {
+          card.querySelectorAll('.opt').forEach(o => o.classList.remove('correct', 'wrong'));
+          const picked = Number(opt.dataset.idx);
+          if (picked === ans) {
+            opt.classList.add('correct');
+            fb.textContent = explanations[qIdx];
+          } else {
+            opt.classList.add('wrong');
+            fb.textContent = "Dobara koshish karo — Side-by-Side Table mein dekho!";
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>
